@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eventide | Event Management</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    body { background: #f4f6fb; color: #1c2340; min-height: 100vh; display: flex; flex-direction: column; }
+    .navbar { background: #17214d; border-bottom: 4px solid #e8a33d; }
+    .card { border: 0; border-radius: .9rem; box-shadow: 0 6px 24px #17214d14; }
+    .table th { background: #e9ecf7; white-space: nowrap; }
+    .table td, .table th { padding: .9rem; }
+    .btn-primary { --bs-btn-bg: #2f45a8; --bs-btn-border-color: #2f45a8;
+                   --bs-btn-hover-bg: #17214d; --bs-btn-hover-border-color: #17214d; }
+    .hero { background: #17214d; color: #fff; border-radius: 1.25rem; }
+    .narrow { max-width: 500px; width: 100%; margin: auto; }
+  </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-xl sticky-top" data-bs-theme="dark">
+  <div class="container">
+    <a class="navbar-brand fw-bold" href="/">Eventide</a>
+    <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="menu">
+      {% if session.user_id %}
+        {% set links = [('home','Home'), ('dashboard','Dashboard'), ('view_event','Events'), ('view_budgets','Budgets')] %}
+        {% if session.role == 'guest' %}
+          {% set links = links + [('add_event','Add event'), ('add_budget','Add budget')] %}
+        {% else %}
+          {% set links = links + [('cost_management','Costs')] %}
+        {% endif %}
+        {% set links = links + [('chatbot','Chatbot'), ('profile','Profile'), ('about','About')] %}
+      {% else %}
+        {% set links = [('home','Home'), ('about','About'), ('register','Register')] %}
+      {% endif %}
+      <ul class="navbar-nav ms-auto">
+        {% for endpoint, label in links %}
+          <li class="nav-item">
+            <a class="nav-link {% if request.endpoint == endpoint %}active fw-semibold{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a>
+          </li>
+        {% endfor %}
+        {% if session.user_id %}
+          <li class="nav-item">
+            <form method="post" action="/logout">{{ csrf_field }}<button class="btn btn-warning btn-sm ms-xl-2 mt-1">Log out</button></form>
+          </li>
+        {% else %}
+          {% for role in ['guest', 'manager'] %}
+            <li class="nav-item">
+              <a class="nav-link {% if request.path == '/login/' ~ role %}active fw-semibold{% endif %}" href="/login/{{ role }}">{{ role|title }} login</a>
+            </li>
+          {% endfor %}
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<main class="container py-4 flex-grow-1">
+  {% for category, message in get_flashed_messages(with_categories=true) %}
+    <div class="alert alert-{{ category }}">{{ message }}</div>
+  {% endfor %}
+
+  {% if q is defined %}
+    <form class="card card-body mb-3">
+      <div class="row g-2">
+        <div class="col-md-6"><input class="form-control" name="q" value="{{ q }}" placeholder="Search event, venue or guest"></div>
+        <div class="col-md-4">
+          <select class="form-select" name="status" aria-label="Status">
+            <option value="">All statuses</option>
+            {% for s in statuses %}<option {% if s == status %}selected{% endif %}>{{ s }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div>
+      </div>
+    </form>
+  {% endif %}
+
+  {% block content %}
+    <section class="hero p-4 p-md-5 mb-4">
+      <h1 class="display-5 fw-bold">Plan events with clear costs</h1>
+      <p class="lead">One place for guests and managers to agree on every detail.</p>
+      <a class="btn btn-warning btn-lg" href="{{ url_for('dashboard' if session.user_id else 'register') }}">
+        {{ 'Open dashboard' if session.user_id else 'Get started' }}
+      </a>
+    </section>
+    <div class="row g-3">
+      {% for title, text in [('Request', 'Guests add their event and budget.'),
+                             ('Price', 'Managers list each cost.'),
+                             ('Approve', 'Guests accept or reject the final amount.')] %}
+        <div class="col-md-4"><div class="card card-body h-100"><h2 class="h5">{{ title }}</h2><p class="mb-0">{{ text }}</p></div></div>
+      {% endfor %}
+    </div>
+  {% endblock %}
+
+  {% if page is defined %}
+    <ul class="pagination justify-content-end mt-3">
+      {% for n in range(1, pages + 1) %}
+        <li class="page-item {% if n == page %}active{% endif %}">
+          <a class="page-link" href="{{ url_for(request.endpoint, q=q, status=status, page=n) }}">{{ n }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+</main>
+
+<footer class="text-center text-muted py-3">Eventide event management</footer>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
